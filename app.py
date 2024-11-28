@@ -20,10 +20,10 @@ source_groups = source_groups_env.split(",")
 # Kết nối với tài khoản Telegram
 client = TelegramClient('user', api_id, api_hash)
 
-# Hàm thêm https:// vào các liên kết bắt đầu bằng s.shopee.vn
+# Hàm thêm https:// vào các liên kết bắt đầu bằng s.shopee.vn nếu chưa có
 def add_https_to_links(text):
-    """Thêm https:// trước các liên kết bắt đầu bằng s.shopee.vn"""
-    return re.sub(r'\bs\.shopee\.vn', r'https://s.shopee.vn', text)
+    """Thêm https:// trước các liên kết bắt đầu bằng s.shopee.vn nếu chưa có"""
+    return re.sub(r'\b(s\.shopee\.vn)(?!://)', r'https://\1', text)
 
 def is_even_minute():
     """Kiểm tra nếu thời gian hiện tại là phút chẵn"""
