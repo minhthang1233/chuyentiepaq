@@ -30,51 +30,53 @@ def convert_to_full_shopee_link(text, affiliate_id):
         text = text.replace(f"https://s.shopee.vn/{match}", full_link)
     return text
 
-async def forward_message_from_group(group, is_timed):
-    """Chuyển tiếp tin nhắn từ nhóm vào nhóm đích theo thời gian định kỳ hoặc ngay lập tức"""
+async def on_message(event):
+    """Xử lý tin nhắn nhận được từ nhóm và chuyển tiếp vào nhóm đích"""
     try:
-        @client.on(events.NewMessage(chats=group))  # Lắng nghe tin nhắn từ nhóm nguồn
-        async def on_message(event):
-            message = event.message
-
-            if message.text:
-                modified_text = add_https_to_links(message.text)  # Thêm https:// vào link
-                modified_text = convert_to_full_shopee_link(modified_text, affiliate_id)  # Chuyển đổi link thành đầy đủ
-            else:
-                modified_text = message.text
-
-            # Gửi tin nhắn đã chỉnh sửa vào nhóm đích
-            await client.send_message(destination_group, modified_text)
-            print(f"Đã chuyển tiếp tin nhắn: {modified_text}")
-
-        # Nếu nhóm cần gửi tin nhắn theo thời gian, thiết lập lịch gửi
-        if is_timed:
-            while True:
-                current_time = time.localtime()
-                # Gửi tin nhắn vào các phút lẻ (1, 3, 5, 7,...)
-                if current_time.tm_min % 2 != 0:  # Chỉ gửi ở phút lẻ
-                    for group in source_groups_a_b_c:
-                        await forward_message_from_group(group, False)  # Gửi tin nhắn ngay lập tức
-                await asyncio.sleep(60)  # Chờ 1 phút trước khi kiểm tra lại
+        message = event.message
+        if message.text:
+            modified_text = add_https_to_links(message.text)  # Thêm https vào link
+            modified_text = convert_to_full_shopee_link(modified_text, affiliate_id)  # Chuyển đổi link thành đầy đủ
         else:
-            await asyncio.sleep(1)  # Nếu không cần gửi theo thời gian thì chỉ lắng nghe tin nhắn
+            modified_text = message.text
 
+        # Gửi tin nhắn đã chỉnh sửa vào nhóm đích
+        await client.send_message(destination_group, modified_text)
+        print(f"Đã chuyển tiếp tin nhắn: {modified_text}")
     except Exception as e:
         print(f"Lỗi khi chuyển tiếp tin nhắn: {e}")
+
+async def forward_message_from_group(group, is_timed):
+    """Chuyển tiếp tin nhắn từ nhóm vào nhóm đích theo thời gian định kỳ hoặc ngay lập tức"""
+    # Lắng nghe tin nhắn từ nhóm và xử lý
+    client.add_event_handler(on_message, events.NewMessage(chats=group))
+
+    # Nếu nhóm cần gửi tin nhắn theo thời gian, thiết lập lịch gửi
+    if is_timed:
+        while True:
+            current_time = time.localtime()
+            # Gửi tin nhắn vào các phút lẻ (1, 3, 5, 7,...)
+            if current_time.tm_min % 2 != 0:  # Chỉ gửi ở phút lẻ
+                await client.send_message(destination_group, f"Tin nhắn từ nhóm {group} theo lịch.")
+            await asyncio.sleep(60)  # Chờ 1 phút trước khi kiểm tra lại
+    else:
+        await asyncio.sleep(1)  # Nếu không cần gửi theo thời gian thì chỉ lắng nghe tin nhắn
 
 # Bắt đầu lắng nghe và gửi tin nhắn theo lịch
 async def main():
     print("Đang lắng nghe tin nhắn...")
 
     # Gửi tin nhắn từ các nhóm A, B, C vào các phút lẻ
-    asyncio.create_task(forward_message_from_group(source_groups_a_b_c, True))
+    tasks = []
+    for group in source_groups_a_b_c:
+        tasks.append(asyncio.create_task(forward_message_from_group(group, True)))  # Gửi tin nhắn theo thời gian
 
     # Gửi tất cả tin nhắn từ nhóm C, D, E ngay lập tức
     for group in source_groups_c_d_e:
-        asyncio.create_task(forward_message_from_group(group, False))
+        tasks.append(asyncio.create_task(forward_message_from_group(group, False)))  # Gửi tin nhắn ngay lập tức
 
-    # Chạy client
-    await client.start()
+    # Chạy tất cả các task
+    await asyncio.gather(*tasks)
 
 # Bắt đầu ứng dụng
 asyncio.run(main())
