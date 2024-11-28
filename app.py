@@ -32,7 +32,7 @@ def is_even_minute():
 
 def contains_disallowed_links(text):
     """Kiểm tra xem tin nhắn có chứa các liên kết t.me hoặc zalo.me không"""
-    if re.search(r'https?://(t\.me|zalo\.me)', text):
+    if re.search(r'https?://(t\.me|zalo\.me|shopee\.ooo)', text):
         return True
     return False
 
