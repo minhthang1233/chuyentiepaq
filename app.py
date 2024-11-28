@@ -65,7 +65,14 @@ async def forward_message_from_group(group, is_timed):
 # Bắt đầu lắng nghe và gửi tin nhắn theo lịch
 async def main():
     print("Đang lắng nghe tin nhắn...")
-
+    
+    # Kết nối client
+    await client.connect()  # Đảm bảo kết nối đã thành công
+    
+    if not client.is_connected():
+        print("Không thể kết nối đến Telegram.")
+        return
+    
     # Gửi tin nhắn từ các nhóm A, B, C vào các phút lẻ
     tasks = []
     for group in source_groups_a_b_c:
