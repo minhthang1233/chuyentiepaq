@@ -2,13 +2,11 @@ import os
 from telethon.sync import TelegramClient, events
 import re
 import urllib.parse
-import time
 
 # Lấy thông tin từ biến môi trường
 api_id = int(os.getenv("API_ID"))  # API_ID từ biến môi trường
 api_hash = os.getenv("API_HASH")  # API_HASH từ biến môi trường
-source_groups_a_b_c = os.getenv("SOURCE_GROUPS_A_B_C").split(",")  # Các nhóm A, B, C
-source_groups_c_d_e = os.getenv("SOURCE_GROUPS_C_D_E").split(",")  # Các nhóm C, D, E
+source_groups = os.getenv("SOURCE_GROUPS").split(",")  # Danh sách nhóm nguồn từ biến môi trường
 destination_group = os.getenv("DESTINATION_GROUP")  # Nhóm đích
 affiliate_id = os.getenv("AFFILIATE_ID", "17385530062")  # Affiliate ID từ biến môi trường
 new_affiliate_id = "17305270177"  # Affiliate ID mới
@@ -36,10 +34,14 @@ def convert_to_full_shopee_link(text, affiliate_id):
         text = text.replace(f"https://s.shopee.vn/{match}", full_link)
     return text
 
-async def forward_message(event, group_name, is_timed):
+@client.on(events.NewMessage(chats=source_groups))  # Lắng nghe tin nhắn từ tất cả các nhóm trong danh sách
+async def forward_message(event):
     global message_count
     try:
+        # Lấy nội dung tin nhắn
         message = event.message
+
+        # Xử lý nội dung tin nhắn: thêm https:// vào liên kết và chuyển đổi thành link đầy đủ
         if message.text:
             modified_text = add_https_to_links(message.text)  # Thêm https:// vào link
             modified_text = convert_to_full_shopee_link(modified_text, affiliate_id)  # Chuyển đổi link với affiliate ID
@@ -64,32 +66,10 @@ async def forward_message(event, group_name, is_timed):
                 print(f"Đã chuyển tiếp tin nhắn: {modified_text}")
         else:
             print("Tin nhắn không chứa văn bản.")
-
-        # Gửi tin nhắn vào phút chẵn nếu nhóm là A, B, C
-        if group_name in source_groups_a_b_c:
-            current_time = time.localtime()
-            if current_time.tm_min % 2 == 0:  # Kiểm tra nếu phút là số chẵn
-                await client.send_message(destination_group, modified_text)
-                print(f"Đã gửi tin nhắn vào phút chẵn: {modified_text}")
-        # Gửi tin nhắn ngay lập tức nếu nhóm là C, D, E
-        elif group_name in source_groups_c_d_e:
-            await client.send_message(destination_group, modified_text)
-            print(f"Đã gửi tin nhắn ngay lập tức: {modified_text}")
-
     except Exception as e:
         print(f"Lỗi khi chuyển tiếp tin nhắn: {e}")
 
-# Bắt đầu lắng nghe tin nhắn từ các nhóm
-@client.on(events.NewMessage(chats=source_groups_a_b_c + source_groups_c_d_e))
-async def handler(event):
-    group_name = event.chat.title if event.chat else "Unknown group"
-    # Kiểm tra nếu nhóm cần gửi tin nhắn vào các phút chẵn hoặc ngay lập tức
-    if group_name in source_groups_a_b_c:
-        await forward_message(event, group_name, is_timed=True)  # Gửi tin nhắn vào phút chẵn
-    elif group_name in source_groups_c_d_e:
-        await forward_message(event, group_name, is_timed=False)  # Gửi tin nhắn ngay lập tức
-
-# Bắt đầu lắng nghe và kết nối
-print("Đang lắng nghe tin nhắn...")
+# Bắt đầu lắng nghe
+print("Đang lắng nghe tin nhắn từ các nhóm...")
 client.start()
 client.run_until_disconnected()
