@@ -6,7 +6,7 @@ import urllib.parse
 # Lấy thông tin từ biến môi trường
 api_id = int(os.getenv("API_ID"))  # API_ID từ biến môi trường
 api_hash = os.getenv("API_HASH")  # API_HASH từ biến môi trường
-source_groups_env = os.getenv("SOURCE_GROUPS")  # Nhóm nguồn từ biến môi trường
+source_groups_env = os.getenv("SOURCE_GROUP")  # Nhóm nguồn từ biến môi trường
 destination_group = os.getenv("DESTINATION_GROUP")  # Nhóm đích
 affiliate_id = os.getenv("AFFILIATE_ID", "17385530062")  # Affiliate ID từ biến môi trường
 new_affiliate_id = "17305270177"  # Affiliate ID mới
