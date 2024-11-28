@@ -2,11 +2,12 @@ import os
 from telethon.sync import TelegramClient, events
 import re
 import urllib.parse
+import time
 
 # Lấy thông tin từ biến môi trường
 api_id = int(os.getenv("API_ID"))  # API_ID từ biến môi trường
 api_hash = os.getenv("API_HASH")  # API_HASH từ biến môi trường
-source_groups_env = os.getenv("SOURCE_GROUP")  # Nhóm nguồn từ biến môi trường
+source_groups_env = os.getenv("SOURCE_GROUPS")  # Nhóm nguồn từ biến môi trường
 destination_group = os.getenv("DESTINATION_GROUP")  # Nhóm đích
 affiliate_id = os.getenv("AFFILIATE_ID", "17385530062")  # Affiliate ID từ biến môi trường
 new_affiliate_id = "17305270177"  # Affiliate ID mới
@@ -42,12 +43,23 @@ def convert_to_full_shopee_link(text, affiliate_id):
         text = text.replace(f"https://s.shopee.vn/{match}", full_link)
     return text
 
+def is_even_minute():
+    """Kiểm tra nếu thời gian hiện tại là phút chẵn"""
+    current_minute = time.localtime().tm_min
+    return current_minute % 2 == 0
+
 @client.on(events.NewMessage(chats=source_groups))  # Lắng nghe tin nhắn từ nhiều nhóm nguồn
 async def forward_message(event):
     global message_count
     try:
-        # Lấy nội dung tin nhắn
+        # Lấy nội dung tin nhắn và nhóm gửi tin nhắn
         message = event.message
+        group_name = event.chat.title if event.chat else "Unknown"
+
+        # Nếu tin nhắn đến từ nhóm sanbanshopee, chỉ gửi ở phút chẵn
+        if group_name == "sanbanshopee" and not is_even_minute():
+            print("Tin nhắn từ sanbanshopee không được gửi vì không phải phút chẵn.")
+            return  # Dừng xử lý nếu không phải phút chẵn
 
         # Xử lý nội dung tin nhắn: thêm https:// vào liên kết và chuyển đổi thành link đầy đủ
         if message.text:
