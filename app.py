@@ -23,7 +23,7 @@ client = TelegramClient('user', api_id, api_hash)
 # Hàm thêm https:// vào các liên kết bắt đầu bằng s.shopee.vn nếu chưa có
 def add_https_to_links(text):
     """Thêm https:// trước các liên kết bắt đầu bằng s.shopee.vn nếu chưa có"""
-    return re.sub(r'\b(s\.shopee\.vn)(?!://)', r'https://\1', text)
+    return re.sub(r'(?<!https://)(\bs\.shopee\.vn)', r'https://\1', text)
 
 def is_even_minute():
     """Kiểm tra nếu thời gian hiện tại là phút chẵn"""
