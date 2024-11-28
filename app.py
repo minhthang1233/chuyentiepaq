@@ -30,12 +30,23 @@ def is_even_minute():
     current_minute = time.localtime().tm_min
     return current_minute % 2 == 0
 
+def contains_disallowed_links(text):
+    """Kiểm tra xem tin nhắn có chứa các liên kết t.me hoặc zalo.me không"""
+    if re.search(r'https?://(t\.me|zalo\.me)', text):
+        return True
+    return False
+
 @client.on(events.NewMessage(chats=source_groups))  # Lắng nghe tin nhắn từ nhiều nhóm nguồn
 async def forward_message(event):
     try:
         # Lấy nội dung tin nhắn và nhóm gửi tin nhắn
         message = event.message
         group_name = event.chat.title if event.chat else "Unknown"
+
+        # Nếu tin nhắn chứa liên kết t.me hoặc zalo.me, không gửi tin nhắn
+        if contains_disallowed_links(message.text):
+            print("Tin nhắn chứa liên kết t.me hoặc zalo.me, không được gửi.")
+            return  # Dừng xử lý nếu tin nhắn có chứa các liên kết không cho phép
 
         # Nếu tin nhắn đến từ nhóm sanbanshopee, chỉ gửi ở phút chẵn
         if group_name == "sanbanshopee" and not is_even_minute():
