@@ -4,15 +4,15 @@ import re
 import time
 
 # Lấy thông tin từ biến môi trường
-api_id = int(os.getenv("API_ID"))  # API_ID từ biến môi trường
-api_hash = os.getenv("API_HASH")  # API_HASH từ biến môi trường
-source_groups_env = os.getenv("SOURCE_GROUPS")  # Nhóm nguồn từ biến môi trường
-destination_group = os.getenv("DESTINATION_GROUP")  # Nhóm đích
+api_id = int(os.getenv("API_ID"))
+api_hash = os.getenv("API_HASH")
+source_groups_env = os.getenv("SOURCE_GROUPS")
+destination_group = os.getenv("DESTINATION_GROUP")
 
 # Kiểm tra nếu SOURCE_GROUPS đã được thiết lập
 if source_groups_env is None:
     print("Lỗi: SOURCE_GROUPS chưa được thiết lập.")
-    exit(1)  # Thoát ứng dụng nếu không có giá trị
+    exit(1)
 
 # Tách danh sách các nhóm từ biến môi trường, mỗi nhóm cách nhau bằng dấu phẩy
 source_groups = source_groups_env.split(",")
@@ -36,32 +36,32 @@ def contains_disallowed_links(text):
         return True
     return False
 
-@client.on(events.NewMessage(chats=source_groups))  # Lắng nghe tin nhắn từ nhiều nhóm nguồn
+@client.on(events.NewMessage(chats=source_groups))
 async def forward_message(event):
     try:
-        # Lấy nội dung tin nhắn và nhóm gửi tin nhắn
         message = event.message
         group_name = event.chat.title if event.chat else "Unknown"
 
         # Nếu tin nhắn chứa liên kết t.me hoặc zalo.me, không gửi tin nhắn
-        if contains_disallowed_links(message.text):
+        if message.text and contains_disallowed_links(message.text):
             print("Tin nhắn chứa liên kết t.me hoặc zalo.me, không được gửi.")
-            return  # Dừng xử lý nếu tin nhắn có chứa các liên kết không cho phép
+            return
 
         # Nếu tin nhắn đến từ nhóm sanbanshopee, chỉ gửi ở phút chẵn
         if group_name == "sanbanshopee" and not is_even_minute():
             print("Tin nhắn từ sanbanshopee không được gửi vì không phải phút chẵn.")
-            return  # Dừng xử lý nếu không phải phút chẵn
+            return
 
-        # Xử lý nội dung tin nhắn: thêm https:// vào liên kết
+        # Xử lý nội dung tin nhắn
         if message.text:
-            modified_text = add_https_to_links(message.text)  # Thêm https:// vào link
-
-            # Gửi tin nhắn đã chỉnh sửa
+            modified_text = add_https_to_links(message.text)
             await client.send_message(destination_group, modified_text)
             print(f"Đã chuyển tiếp tin nhắn: {modified_text}")
-        else:
-            print("Tin nhắn không chứa văn bản.")
+
+        # Xử lý nếu tin nhắn có phương tiện
+        if message.media:
+            await client.send_file(destination_group, message.media, caption=message.text or "")
+            print(f"Đã chuyển tiếp phương tiện từ {group_name}.")
     except Exception as e:
         print(f"Lỗi khi chuyển tiếp tin nhắn: {e}")
 
